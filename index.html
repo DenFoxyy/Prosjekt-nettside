@@ -24,8 +24,16 @@
             <input id="game-search" type="search" placeholder="Search games..." aria-label="Search games" autocomplete="off">
             <div id="search-suggestions" class="suggestions" role="listbox"></div>
         </div>
+        <div class="filters">
+            <select id="filter-year" aria-label="Filter by year">
+                <option value="">All years</option>
+            </select>
+            <select id="filter-genre" aria-label="Filter by genre">
+                <option value="">All genres</option>
+            </select>
+        </div>
     </div>
-    <a class="back-to-search" href="main.html">&lt;-- back to the search</a>
+    <a class="back-to-search" href="main.html">&lt;</a>
     <div id="product-list" class="meny"></div>
     <p id="no-results" class="no-results" hidden>No games found.</p>
     <div id="poster-preview" class="poster-preview" aria-hidden="true">

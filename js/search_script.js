@@ -4,6 +4,44 @@ const posterPreview = document.querySelector("#poster-preview");
 const productList = document.querySelector("#product-list");
 const noResults = document.querySelector("#no-results");
 const catalogLink = document.querySelector(".catalog-link");
+const filterYear = document.querySelector("#filter-year");
+const filterGenre = document.querySelector("#filter-genre");
+
+// Populate filter dropdowns from the data
+if (filterYear && filterGenre) {
+    const years = [...new Set(produkter.map((p) => p.year))].sort((a, b) => a - b);
+    years.forEach((year) => {
+        const opt = document.createElement("option");
+        opt.value = year;
+        opt.textContent = year;
+        filterYear.append(opt);
+    });
+
+    const genres = [...new Set(produkter.map((p) => p.genre))].sort();
+    genres.forEach((genre) => {
+        const opt = document.createElement("option");
+        opt.value = genre;
+        opt.textContent = genre;
+        filterGenre.append(opt);
+    });
+}
+
+function getActiveFilters() {
+    return {
+        search: searchInput ? searchInput.value.trim() : "",
+        year: filterYear ? filterYear.value : "",
+        genre: filterGenre ? filterGenre.value : "",
+    };
+}
+
+function applyFilters(filters) {
+    return produkter.filter((product) => {
+        const matchesSearch = product.name.toLowerCase().includes(filters.search.toLowerCase());
+        const matchesYear = !filters.year || product.year === Number(filters.year);
+        const matchesGenre = !filters.genre || product.genre === filters.genre;
+        return matchesSearch && matchesYear && matchesGenre;
+    });
+}
 
 function showPoster(product, x, y) {
     const image = posterPreview.querySelector("img");
@@ -18,14 +56,10 @@ function hidePoster() {
     posterPreview.classList.remove("visible");
 }
 
-function renderCatalog(searchText) {
-    if (!productList) {
-        return;
-    }
+function renderCatalog() {
+    if (!productList) return;
 
-    const matches = produkter.filter((product) =>
-        product.name.toLowerCase().includes(searchText.toLowerCase())
-    );
+    const matches = applyFilters(getActiveFilters());
     productList.replaceChildren();
 
     matches.forEach((product) => {
@@ -48,7 +82,11 @@ function renderCatalog(searchText) {
         stars.setAttribute("aria-label", `Rating: ${product.rating} out of 5`);
         stars.textContent = "★".repeat(product.rating) + "☆".repeat(5 - product.rating);
 
-        card.append(poster, name, stars);
+        const meta = document.createElement("span");
+        meta.className = "product-meta";
+        meta.textContent = `${product.genre} · ${product.year}`;
+
+        card.append(poster, name, stars, meta);
         productList.append(card);
     });
 
@@ -84,7 +122,7 @@ function renderSuggestions(searchText) {
         suggestion.addEventListener("pointerleave", hidePoster);
         suggestion.addEventListener("click", () => {
             searchInput.value = product.name;
-            renderCatalog(product.name);
+            renderCatalog();
             suggestions.classList.remove("visible");
 
             if (!productList) {
@@ -98,33 +136,42 @@ function renderSuggestions(searchText) {
     suggestions.classList.toggle("visible", matches.length > 0);
 }
 
-const initialSearch = new URLSearchParams(window.location.search).get("search") || "";
-searchInput.value = initialSearch;
-renderCatalog(initialSearch);
-renderSuggestions(initialSearch);
+// Init from URL params
+const params = new URLSearchParams(window.location.search);
+const initialSearch = params.get("search") || "";
+if (searchInput) searchInput.value = initialSearch;
+renderCatalog();
+if (searchInput) renderSuggestions(initialSearch);
 
-searchInput.addEventListener("input", () => {
-    const searchText = searchInput.value.trim();
-    renderCatalog(searchText);
-    renderSuggestions(searchText);
+// Search input
+if (searchInput) {
+    searchInput.addEventListener("input", () => {
+        renderCatalog();
+        renderSuggestions(searchInput.value.trim());
 
-    if (catalogLink) {
-        catalogLink.href = searchText
-            ? `index.html?search=${encodeURIComponent(searchText)}`
-            : "index.html";
-    }
-});
+        if (catalogLink) {
+            const text = searchInput.value.trim();
+            catalogLink.href = text
+                ? `index.html?search=${encodeURIComponent(text)}`
+                : "index.html";
+        }
+    });
 
-searchInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" && !productList && searchInput.value.trim()) {
-        window.location.href = `index.html?search=${encodeURIComponent(searchInput.value.trim())}`;
-    }
-});
+    searchInput.addEventListener("keydown", (event) => {
+        if (event.key === "Enter" && !productList && searchInput.value.trim()) {
+            window.location.href = `index.html?search=${encodeURIComponent(searchInput.value.trim())}`;
+        }
+    });
 
-searchInput.addEventListener("blur", () => {
-    window.setTimeout(() => suggestions.classList.remove("visible"), 150);
-});
+    searchInput.addEventListener("blur", () => {
+        window.setTimeout(() => suggestions.classList.remove("visible"), 150);
+    });
 
-searchInput.addEventListener("focus", () => {
-    renderSuggestions(searchInput.value.trim());
-});
+    searchInput.addEventListener("focus", () => {
+        renderSuggestions(searchInput.value.trim());
+    });
+}
+
+// Filter dropdowns
+if (filterYear) filterYear.addEventListener("change", renderCatalog);
+if (filterGenre) filterGenre.addEventListener("change", renderCatalog);
