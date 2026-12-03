@@ -6,8 +6,9 @@ const noResults = document.querySelector("#no-results");
 const catalogLink = document.querySelector(".catalog-link");
 const filterYear = document.querySelector("#filter-year");
 const filterGenre = document.querySelector("#filter-genre");
+const sortRating = document.querySelector("#sort-rating");
 
-// Populate filter dropdowns from the data
+
 if (filterYear && filterGenre) {
     const years = [...new Set(produkter.map((p) => p.year))].sort((a, b) => a - b);
     years.forEach((year) => {
@@ -31,6 +32,7 @@ function getActiveFilters() {
         search: searchInput ? searchInput.value.trim() : "",
         year: filterYear ? filterYear.value : "",
         genre: filterGenre ? filterGenre.value : "",
+        sortRating: sortRating ? sortRating.value : "",
     };
 }
 
@@ -59,7 +61,16 @@ function hidePoster() {
 function renderCatalog() {
     if (!productList) return;
 
-    const matches = applyFilters(getActiveFilters());
+    const filters = getActiveFilters();
+    let matches = applyFilters(filters);
+
+   
+    if (filters.sortRating === "desc") {
+        matches = matches.sort((a, b) => b.rating - a.rating);
+    } else if (filters.sortRating === "asc") {
+        matches = matches.sort((a, b) => a.rating - b.rating);
+    }
+
     productList.replaceChildren();
 
     matches.forEach((product) => {
@@ -136,14 +147,14 @@ function renderSuggestions(searchText) {
     suggestions.classList.toggle("visible", matches.length > 0);
 }
 
-// Init from URL params
+
 const params = new URLSearchParams(window.location.search);
 const initialSearch = params.get("search") || "";
 if (searchInput) searchInput.value = initialSearch;
 renderCatalog();
 if (searchInput) renderSuggestions(initialSearch);
 
-// Search input
+
 if (searchInput) {
     searchInput.addEventListener("input", () => {
         renderCatalog();
@@ -172,6 +183,7 @@ if (searchInput) {
     });
 }
 
-// Filter dropdowns
+
 if (filterYear) filterYear.addEventListener("change", renderCatalog);
 if (filterGenre) filterGenre.addEventListener("change", renderCatalog);
+if (sortRating) sortRating.addEventListener("change", renderCatalog);
